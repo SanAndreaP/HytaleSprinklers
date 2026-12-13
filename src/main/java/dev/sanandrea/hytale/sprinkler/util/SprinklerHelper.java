@@ -24,7 +24,6 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponentSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
@@ -99,25 +98,12 @@ public final class SprinklerHelper
         return callForPerimeter(blockCoords, store, perimeterCoords, process, null);
     }
 
-    public static WorldChunk getChunk(Store<ChunkStore> store, int blockX, int blockZ) {
-        long chunkIndex = ChunkUtil.indexChunkFromBlock(blockX, blockZ);
-        return store.getExternalData().getChunkComponent(chunkIndex, WorldChunk.getComponentType());
+    public static Ref<ChunkStore> getChunkRef(World world, int blockX, int blockZ) {
+        return world.getChunkStore().getChunkReference(ChunkUtil.indexChunkFromBlock(blockX, blockZ));
     }
 
-    public static WorldChunk getChunk(Store<ChunkStore> store, Vector3ic blockCoords) {
-        return getChunk(store, blockCoords.x(), blockCoords.z());
-    }
-
-    public static WorldChunk getChunk(Ref<ChunkStore> ref, Vector3ic blockCoords) {
-        return getChunk(ref.getStore(), blockCoords);
-    }
-
-    public static WorldChunk getChunk(ChunkStore cs, Vector3ic blockCoords) {
-        return getChunk(cs.getStore(), blockCoords.x(), blockCoords.z());
-    }
-
-    public static WorldChunk getChunk(ChunkStore cs, int blockX, int blockZ) {
-        return getChunk(cs.getStore(), blockX, blockZ);
+    public static Ref<ChunkStore> getChunkRef(World world, Vector3i block) {
+        return getChunkRef(world, block.x, block.z);
     }
 
     public static BlockSection getBlockSection(Ref<ChunkStore> chunkStoreRef, Vector3ic blockCoords) {
@@ -191,17 +177,17 @@ public final class SprinklerHelper
             int y = currY - 1;
             int z = currZ + coord[1];
 
-            WorldChunk chunk = getChunk(world.getChunkStore(), x, z);
-            if( chunk == null ) {
+            Ref<ChunkStore> chunkRef = getChunkRef(world, x, z);
+            if( chunkRef == null ) {
                 continue;
             }
 
-            BlockSection blockSection = getBlockSection(chunk.getReference(), x, y, z);
+            BlockSection blockSection = getBlockSection(chunkRef, x, y, z);
             if( blockSection == null ) {
                 continue;
             }
 
-            TilledSoilBlock soil = getBlockEntity(chunk.getReference(), blockSection, x, y, z, TilledSoilBlock.getComponentType());
+            TilledSoilBlock soil = getBlockEntity(chunkRef, blockSection, x, y, z, TilledSoilBlock.getComponentType());
             if( soil == null && !AssetsHelper.isSoil(blockSection, new Vector3i(x, y, z)) ) {
                 continue;
             }
@@ -210,9 +196,9 @@ public final class SprinklerHelper
         }
 
         if( result && postProcess != null ) {
-            WorldChunk myChunk = getChunk(world.getChunkStore(), currX, currZ);
+            Ref<ChunkStore> myChunk = getChunkRef(world, currX, currZ);
             if( myChunk != null ) {
-                BlockSection blockSection = getBlockSection(myChunk.getReference(), currX, currY, currZ);
+                BlockSection blockSection = getBlockSection(myChunk, currX, currY, currZ);
                 if( blockSection != null ) {
                     postProcess.accept(blockCoords, world, blockSection, gameTime);
                 }

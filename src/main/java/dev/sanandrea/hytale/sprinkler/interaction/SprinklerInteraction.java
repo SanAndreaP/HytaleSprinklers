@@ -9,6 +9,7 @@ package dev.sanandrea.hytale.sprinkler.interaction;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
@@ -18,6 +19,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import dev.sanandrea.hytale.sprinkler.SprinklerBlock;
@@ -33,15 +35,20 @@ public class SprinklerInteraction
                                                                                .documentation("Handles interactions for the sprinkler block")
                                                                                .build();
 
+
     @Override
-    protected void interactWithBlock(@NonNullDecl World world, @NonNullDecl CommandBuffer<EntityStore> commandBuffer, @NonNullDecl InteractionType type, @NonNullDecl InteractionContext context, @NullableDecl ItemStack itemStack, @NonNullDecl Vector3i targetBlock, @NonNullDecl CooldownHandler cooldownHandler) {
-        final WorldChunk chunk = SprinklerHelper.getChunk(world.getChunkStore(), targetBlock);
+    protected void interactWithBlock(@NonNullDecl World world, @NonNullDecl CommandBuffer<EntityStore> commandBuffer, @NonNullDecl InteractionType type, @NonNullDecl InteractionContext context, @NullableDecl ItemStack itemStack, @NonNullDecl ChunkGrid chunkGrid, @NonNullDecl Vector3i targetBlock, @NonNullDecl CooldownHandler cooldownHandler) {
+        final Ref<ChunkStore> chunk = SprinklerHelper.getChunkRef(world, targetBlock);
         if( chunk == null ) {
             context.getState().state = InteractionState.Failed;
             return;
         }
 
-        Ref<ChunkStore> chunkStoreRef = chunk.getReference();
+        Ref<ChunkStore> chunkStoreRef = chunkGrid.getChunkReference(ChunkUtil.indexChunkFromBlock(targetBlock.x, targetBlock.z));
+        if( chunkStoreRef == null ) {
+            context.getState().state = InteractionState.Failed;
+            return;
+        }
 
         BlockSection section = SprinklerHelper.getBlockSection(chunkStoreRef, targetBlock);
         if( section == null ) {
@@ -72,7 +79,7 @@ public class SprinklerInteraction
     }
 
     @Override
-    protected void simulateInteractWithBlock(@NonNullDecl InteractionType type, @NonNullDecl InteractionContext context, @NullableDecl ItemStack itemStack, @NonNullDecl World world, @NonNullDecl Vector3i targetBlock) {
+    protected void simulateInteractWithBlock(@NonNullDecl InteractionType var1, @NonNullDecl InteractionContext var2, @NullableDecl ItemStack var3, @NonNullDecl World var4, @NonNullDecl ChunkGrid var5, @NonNullDecl Vector3i var6) {
         // no-op
     }
 }

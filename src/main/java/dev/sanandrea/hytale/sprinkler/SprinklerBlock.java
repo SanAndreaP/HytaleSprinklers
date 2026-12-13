@@ -35,7 +35,6 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.interaction.BlockPlaceUtils;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldNotificationHandler;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -126,7 +125,7 @@ public class SprinklerBlock
         }
     }
 
-    public boolean tryHarvestCrop(WorldChunk chunk, Vector3i targetBlock, CommandBuffer<EntityStore> commandBuffer,
+    public boolean tryHarvestCrop(Ref<ChunkStore> chunk, Vector3i targetBlock, CommandBuffer<EntityStore> commandBuffer,
                                   InteractionContext interactionContext)
     {
         final ItemContainer heldItemContainer = interactionContext.getHeldItemContainer();
@@ -137,7 +136,7 @@ public class SprinklerBlock
         final Ref<EntityStore> eRef = interactionContext.getEntity();
         final byte slot = interactionContext.getHeldItemSlot();
 
-        return SprinklerHelper.callForPerimeter(targetBlock, chunk.getReference().getStore(), this.perimeter,
+        return SprinklerHelper.callForPerimeter(targetBlock, chunk.getStore(), this.perimeter,
                                                 (_, world, _, x, y, z, _) -> {
                                                     ItemStack currSlotItem = heldItemContainer.getItemStack(slot);
                                                     if( currSlotItem == null || currSlotItem.isEmpty() || currSlotItem.isBroken() ) {
@@ -168,7 +167,7 @@ public class SprinklerBlock
 
         WorldNotificationHandler notificationHandler = world.getNotificationHandler();
         notificationHandler.sendPacketIfChunkLoaded(
-                new SpawnParticleSystem("Water_Can_Splash", new Position(x + 0.5D, y + 1D, z + 0.5D), new Direction(), 0.5F,
+                new SpawnParticleSystem("Water_Can_Splash", null, new Position(x + 0.5D, y + 1D, z + 0.5D), new Direction(), 0.5F,
                                         new Color((byte) 64, (byte) 96, (byte) 255), 0.0F), x, z);
 
         return true;
@@ -187,7 +186,7 @@ public class SprinklerBlock
                                              for( int i = 0; i < 4; i++ ) {
                                                  float angle = (float) (i * (Math.PI / 2.0D));
 
-                                                 SpawnParticleSystem particle = new SpawnParticleSystem("SanAndreaP_Sprinkler_Stream",
+                                                 SpawnParticleSystem particle = new SpawnParticleSystem("SanAndreaP_Sprinkler_Stream", null,
                                                                                                         new Position(ox, bc.y(), oz),
                                                                                                         new Direction(angle, 0F, 0F), 0.5F, color, 0.0F);
                                                  notificationHandler.sendPacketIfChunkLoaded(particle, bc.x(), bc.z());
@@ -195,7 +194,7 @@ public class SprinklerBlock
                                          });
     }
 
-    public boolean tryPlaceSeed(WorldChunk chunk, Vector3i targetBlock, ItemStack itemStack,
+    public boolean tryPlaceSeed(Ref<ChunkStore> chunk, Vector3i targetBlock, ItemStack itemStack,
                                 CommandBuffer<EntityStore> commandBuffer, InteractionContext interactionContext)
     {
         if( itemStack == null || itemStack.isEmpty() ) {
@@ -215,7 +214,7 @@ public class SprinklerBlock
         final Ref<EntityStore> eRef = interactionContext.getEntity();
         final Vector3i blockFace = new Vector3i(BlockFace.DOWN.getDirection());
         final byte slot = interactionContext.getHeldItemSlot();
-        return SprinklerHelper.callForPerimeter(targetBlock, chunk.getReference().getStore(), this.perimeter,
+        return SprinklerHelper.callForPerimeter(targetBlock, chunk.getStore(), this.perimeter,
                                                 (_, world, blockSection, x, y, z, _) -> {
                                                     ItemStack currSlotItem = heldItemContainer.getItemStack(slot);
                                                     if( currSlotItem == null || currSlotItem.isEmpty() ) {
@@ -232,7 +231,7 @@ public class SprinklerBlock
 
                                                         return BlockPlaceUtils.placeBlock(eRef, itemStack, blockTypeKey, heldItemContainer,
                                                                                           blockFace, new Vector3i(x, y + 1, z), new BlockRotation(), slot,
-                                                                                          true, sectionRef, chunkStore, commandBuffer,
+                                                                                          true, sectionRef, sectionRef.getStore(), commandBuffer,
                                                                                           false, false, false);
                                                     }
 
@@ -282,8 +281,8 @@ public class SprinklerBlock
         return stateDefId.isPresent() && "Funnel".equals(stateDefId.get());
     }
 
-    public void destroy(WorldChunk chunk, Vector3ic targetBlock) {
-        SprinklerHelper.callForPerimeter(targetBlock, chunk.getReference().getStore(), this.perimeter, this::resetSoil);
+    public void destroy(Ref<ChunkStore> chunk, Vector3ic targetBlock) {
+        SprinklerHelper.callForPerimeter(targetBlock, chunk.getStore(), this.perimeter, this::resetSoil);
     }
 
     private boolean resetSoil(TilledSoilBlock soil, World world, BlockSection blockChunk, int x, int y, int z, Instant gameTime) {

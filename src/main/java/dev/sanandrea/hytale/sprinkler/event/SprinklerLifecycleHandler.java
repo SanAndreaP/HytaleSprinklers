@@ -15,7 +15,6 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import dev.sanandrea.hytale.sprinkler.SprinklerBlock;
 import dev.sanandrea.hytale.sprinkler.util.SprinklerHelper;
@@ -82,10 +81,7 @@ public class SprinklerLifecycleHandler
             return;
         }
 
-        WorldChunk chunk = SprinklerHelper.getChunk(ref, blockCoords);
-        if( chunk != null ) {
-            sprinkler.destroy(chunk, blockCoords);
-        }
+        sprinkler.destroy(ref, blockCoords);
     }
 
     @Override
